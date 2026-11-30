@@ -2,4 +2,12 @@
 # https://github.com/rustsec/rustsec/blob/main/cargo-audit/audit.toml.example
 
 [advisories]
-ignore = []
+ignore = [
+    # curve25519-dalek 4.x AVX-512 scalar multiplication bug. It is only in
+    # Cargo.lock via self_update's optional `signatures` feature
+    # (zipsign-api -> ed25519-dalek 2 -> curve25519-dalek 4), which rw does
+    # not enable, so it is never compiled. zipsign-api 0.2.2 is the latest
+    # release and caps curve25519-dalek at 4.x, so there is no upgrade path.
+    # Remove when zipsign-api moves to ed25519-dalek 3.
+    "RUSTSEC-2026-0620",
+]
