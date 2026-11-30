@@ -4,6 +4,7 @@ pub mod artifacts;
 pub mod auth;
 pub mod clinicians;
 pub mod config;
+pub mod events;
 pub mod roles;
 pub mod skills;
 pub mod teams;

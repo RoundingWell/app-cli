@@ -9,6 +9,7 @@ triggers:
   - roundingwell actions
   - roundingwell artifacts
   - roundingwell clinicians
+  - roundingwell events
   - roundingwell roles
   - roundingwell teams
   - roundingwell workspaces
@@ -102,6 +103,14 @@ rw artifacts list <artifact_type> --path <path> --term <term>
 ```
 
 IMPORTANT: Both `--path` and `--term` are required filters.
+
+### `rw events` — Event Listing
+
+```sh
+rw events <name> [--start <rfc3339>] [--end <rfc3339>] [--resource <uuid>] [--limit <1-100>] [--cursor <cursor>]
+```
+
+`<name>` is one of: action, artifact, clinician, comment, file, field, flow, interaction, message, patient, program, system, visit, workspace. Results are newest first; `--limit` defaults to 25. When more results exist, the output ends with `Next cursor: <cursor>` (JSON: `next_cursor`); pass it to `--cursor` for the next page. Restricted to RoundingWell staff.
 
 ### `rw teams` — Team Management
 

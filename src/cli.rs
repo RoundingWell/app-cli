@@ -1,4 +1,4 @@
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 // `Stage` and `validate_slug` live in `crate::domain`. Re-exported here so
 // existing call sites that imported them via `crate::cli::*` keep working.
@@ -45,6 +45,8 @@ pub enum Commands {
     Artifacts(ArtifactsArgs),
     /// Manage clinicians.
     Clinicians(CliniciansArgs),
+    /// List events of a given type, newest first.
+    Events(EventsArgs),
     /// Manage teams.
     Teams(TeamsArgs),
     /// List roles.
@@ -105,6 +107,69 @@ pub struct ArtifactsListArgs {
     /// Search term filter.
     #[arg(long, required = true)]
     pub term: String,
+}
+
+/// Arguments for the `events` command.
+#[derive(Args, Debug)]
+pub struct EventsArgs {
+    /// Event type to list.
+    pub name: EventName,
+    /// Include events recorded at or after this instant (RFC 3339).
+    #[arg(long)]
+    pub start: Option<String>,
+    /// Include events recorded at or before this instant (RFC 3339).
+    #[arg(long)]
+    pub end: Option<String>,
+    /// Include only events for this resource UUID.
+    #[arg(long)]
+    pub resource: Option<String>,
+    /// Maximum number of events to return.
+    #[arg(long, default_value_t = 25, value_parser = clap::value_parser!(u8).range(1..=100))]
+    pub limit: u8,
+    /// Cursor from a previous response's next cursor.
+    #[arg(long)]
+    pub cursor: Option<String>,
+}
+
+/// Event types, mirroring service-quarry's `EventName`.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
+pub enum EventName {
+    Action,
+    Artifact,
+    Clinician,
+    Comment,
+    File,
+    Field,
+    Flow,
+    Interaction,
+    Message,
+    Patient,
+    Program,
+    System,
+    Visit,
+    Workspace,
+}
+
+impl EventName {
+    /// The API value, e.g. `ActionEvent`.
+    pub fn api_name(self) -> &'static str {
+        match self {
+            Self::Action => "ActionEvent",
+            Self::Artifact => "ArtifactEvent",
+            Self::Clinician => "ClinicianEvent",
+            Self::Comment => "CommentEvent",
+            Self::File => "FileEvent",
+            Self::Field => "FieldEvent",
+            Self::Flow => "FlowEvent",
+            Self::Interaction => "InteractionEvent",
+            Self::Message => "MessageEvent",
+            Self::Patient => "PatientEvent",
+            Self::Program => "ProgramEvent",
+            Self::System => "SystemEvent",
+            Self::Visit => "VisitEvent",
+            Self::Workspace => "WorkspaceEvent",
+        }
+    }
 }
 
 /// Arguments for the `workspaces` subcommand.
