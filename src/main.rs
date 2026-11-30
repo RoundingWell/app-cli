@@ -163,6 +163,16 @@ async fn run(cli: Cli, out: &Output) -> Result<()> {
             )?;
             commands::artifacts::dispatch(args, &ctx, out).await?;
         }
+        Commands::Events(args) => {
+            let ctx = build_ctx(
+                &config,
+                profile_override.as_deref(),
+                auth_override.as_deref(),
+                stage_override.as_ref(),
+                config_dir,
+            )?;
+            commands::events::list(args, &ctx, out).await?;
+        }
         Commands::Auth(args) => {
             let ctx = build_ctx(
                 &config,
