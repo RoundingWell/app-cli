@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-01
+
+### Added
+
+- `rw events <name>` lists events of a type, newest first, with `--start`, `--end`, `--resource`, `--limit` (default 25), and `--cursor` for paging
+
+### Security
+
+- Updated `quinn-udp` and `rustix` to address RUSTSEC-2026-0538 and RUSTSEC-2026-0486
+
 ## [0.14.1] - 2026-10-26
 
 ### Fixed
@@ -154,7 +164,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release of the `rw` CLI tool
 
-[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.14.1...main
+[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.15.0...main
+[0.15.0]: https://github.com/RoundingWell/app-cli/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/RoundingWell/app-cli/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/RoundingWell/app-cli/compare/0.13.0...0.14.0
 [0.13.0]: https://github.com/RoundingWell/app-cli/compare/0.12.0...0.13.0
