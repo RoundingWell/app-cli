@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   review:
+    if: ${{ !github.event.pull_request.draft && !github.event.issue.draft }}
     uses: antongulin/robin/.github/workflows/review.yml@fc0bf915b634bf2f8b88ff1392acefdfb54e28d9 # v2.12.0
     with:
       review-on-synchronize: true
