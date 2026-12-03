@@ -45,7 +45,7 @@ pub enum Commands {
     Artifacts(ArtifactsArgs),
     /// Manage clinicians.
     Clinicians(CliniciansArgs),
-    /// List events of a given type, newest first.
+    /// List events, newest first.
     Events(EventsArgs),
     /// Manage teams.
     Teams(TeamsArgs),
@@ -112,8 +112,9 @@ pub struct ArtifactsListArgs {
 /// Arguments for the `events` command.
 #[derive(Args, Debug)]
 pub struct EventsArgs {
-    /// Event type to list.
-    pub name: EventName,
+    /// Include only events of this type; repeat for several types (default: all types).
+    #[arg(long = "name", value_name = "NAME")]
+    pub names: Vec<EventName>,
     /// Include events recorded at or after this instant (RFC 3339).
     #[arg(long)]
     pub start: Option<String>,
@@ -123,6 +124,9 @@ pub struct EventsArgs {
     /// Include only events for this resource UUID.
     #[arg(long)]
     pub resource: Option<String>,
+    /// Include only events for this patient UUID.
+    #[arg(long)]
+    pub patient: Option<String>,
     /// Maximum number of events to return.
     #[arg(long, default_value_t = 25, value_parser = clap::value_parser!(u8).range(1..=100))]
     pub limit: u8,

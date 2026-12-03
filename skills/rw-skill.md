@@ -107,10 +107,10 @@ IMPORTANT: Both `--path` and `--term` are required filters.
 ### `rw events` — Event Listing
 
 ```sh
-rw events <name> [--start <rfc3339>] [--end <rfc3339>] [--resource <uuid>] [--limit <1-100>] [--cursor <cursor>]
+rw events [--name <name>]... [--patient <uuid>] [--resource <uuid>] [--start <rfc3339>] [--end <rfc3339>] [--limit <1-100>] [--cursor <cursor>]
 ```
 
-`<name>` is one of: action, artifact, clinician, comment, file, field, flow, interaction, message, patient, program, system, visit, workspace. Results are newest first; `--limit` defaults to 25. When more results exist, the output ends with `Next cursor: <cursor>` (JSON: `next_cursor`); pass it to `--cursor` for the next page. Restricted to RoundingWell staff.
+`--name` is one of: action, artifact, clinician, comment, file, field, flow, interaction, message, patient, program, system, visit, workspace. Repeat `--name` to include several types; omit it to include all types. `--patient` and `--resource` narrow results to one patient or resource. Results are newest first; `--limit` defaults to 25. When more results exist, the output ends with `Next cursor: <cursor>` (JSON: `next_cursor`); pass it to `--cursor` for the next page. Restricted to RoundingWell staff.
 
 ### `rw teams` — Team Management
 

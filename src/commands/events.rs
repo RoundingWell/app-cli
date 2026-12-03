@@ -87,11 +87,16 @@ impl CommandOutput for EventListOutput {
 // --- Command ---
 
 fn query(args: &EventsArgs) -> Vec<(&'static str, String)> {
-    let mut q = vec![("filter[name]", args.name.api_name().to_string())];
+    let mut q = Vec::new();
+    if !args.names.is_empty() {
+        let names: Vec<&str> = args.names.iter().map(|n| n.api_name()).collect();
+        q.push(("filter[name]", names.join(",")));
+    }
     let optional = [
         ("filter[start]", &args.start),
         ("filter[end]", &args.end),
         ("filter[resource]", &args.resource),
+        ("filter[patient]", &args.patient),
         ("page[cursor]", &args.cursor),
     ];
     q.extend(
@@ -139,6 +144,7 @@ pub async fn list(args: EventsArgs, ctx: &AppContext, out: &Output) -> Result<()
 mod tests {
     use super::*;
     use crate::cli::EventName;
+    use clap::Parser;
     use mockito::{Matcher, Server};
 
     struct TestAuthGuard {
@@ -173,12 +179,13 @@ mod tests {
         }
     }
 
-    fn args(name: EventName) -> EventsArgs {
+    fn args() -> EventsArgs {
         EventsArgs {
-            name,
+            names: Vec::new(),
             start: None,
             end: None,
             resource: None,
+            patient: None,
             limit: 25,
             cursor: None,
         }
@@ -202,11 +209,28 @@ mod tests {
     }
 
     #[test]
-    fn test_query_defaults_to_name_and_limit() {
+    fn test_query_defaults_to_limit_only() {
+        assert_eq!(query(&args()), vec![("page[limit]", "25".to_string())]);
+    }
+
+    #[test]
+    fn test_repeated_name_option_joins_names() {
+        let cli = crate::cli::Cli::try_parse_from([
+            "rw",
+            "events",
+            "--name",
+            "clinician",
+            "--name",
+            "artifact",
+        ])
+        .unwrap();
+        let crate::cli::Commands::Events(a) = cli.command else {
+            panic!("expected events command");
+        };
         assert_eq!(
-            query(&args(EventName::Interaction)),
+            query(&a),
             vec![
-                ("filter[name]", "InteractionEvent".to_string()),
+                ("filter[name]", "ClinicianEvent,ArtifactEvent".to_string()),
                 ("page[limit]", "25".to_string()),
             ]
         );
@@ -247,6 +271,7 @@ mod tests {
                 Matcher::UrlEncoded("filter[start]".into(), "2026-11-01T00:00:00Z".into()),
                 Matcher::UrlEncoded("filter[end]".into(), "2026-11-30T00:00:00Z".into()),
                 Matcher::UrlEncoded("filter[resource]".into(), "res-1".into()),
+                Matcher::UrlEncoded("filter[patient]".into(), "pat-1".into()),
                 Matcher::UrlEncoded("page[cursor]".into(), "abc".into()),
                 Matcher::UrlEncoded("page[limit]".into(), "10".into()),
             ]))
@@ -256,12 +281,13 @@ mod tests {
             .await;
 
         let a = EventsArgs {
+            names: vec![EventName::Patient],
             start: Some("2026-11-01T00:00:00Z".into()),
             end: Some("2026-11-30T00:00:00Z".into()),
             resource: Some("res-1".into()),
+            patient: Some("pat-1".into()),
             cursor: Some("abc".into()),
             limit: 10,
-            ..args(EventName::Patient)
         };
         let result = list(a, &auth.app_context(&server.url()), &Output { json: true }).await;
         assert!(result.is_ok(), "{result:?}");
@@ -281,7 +307,7 @@ mod tests {
             .await;
 
         let result = list(
-            args(EventName::Action),
+            args(),
             &auth.app_context(&server.url()),
             &Output { json: false },
         )
