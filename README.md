@@ -238,8 +238,10 @@ rw events
 # Only certain types; repeat --name for several
 rw events --name=clinician --name=artifact
 
-# Filter by patient, time range, and resource, page through results
+# All events for one patient
 rw events --patient=0b5e3c4a-7f1d-4a2e-9c6b-1d2e3f4a5b6c
+
+# Filter by time range and resource, page through results
 rw events --name=interaction --start=2026-11-01T00:00:00Z --end=2026-11-30T00:00:00Z \
   --resource=60fda0c4-eca0-434a-80d8-fd4e490aa051 --limit=100
 rw events --name=interaction --cursor=<next-cursor>
