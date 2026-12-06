@@ -232,16 +232,22 @@ rw artifacts list <type> --path=<path> --term=<term> --json
 ### Events
 
 ```sh
-# List the 25 most recent events of a type (staff only)
-rw events interaction
+# List the 25 most recent events of any type (staff only)
+rw events
+
+# Only certain types; repeat --name for several
+rw events --name=clinician --name=artifact
+
+# All events for one patient
+rw events --patient=0b5e3c4a-7f1d-4a2e-9c6b-1d2e3f4a5b6c
 
 # Filter by time range and resource, page through results
-rw events interaction --start=2026-11-01T00:00:00Z --end=2026-11-30T00:00:00Z \
+rw events --name=interaction --start=2026-11-01T00:00:00Z --end=2026-11-30T00:00:00Z \
   --resource=60fda0c4-eca0-434a-80d8-fd4e490aa051 --limit=100
-rw events interaction --cursor=<next-cursor>
+rw events --name=interaction --cursor=<next-cursor>
 
 # Output as JSON
-rw events patient --json
+rw events --name=patient --json
 ```
 
 Event names: `action`, `artifact`, `clinician`, `comment`, `file`, `field`, `flow`, `interaction`, `message`, `patient`, `program`, `system`, `visit`, `workspace`. Results are newest first; when more remain, the output ends with a `Next cursor` to pass to `--cursor`.
