@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-06
+
+### Added
+
+- `rw events --patient <uuid>` filters events by patient
+
+### Changed
+
+- ⚠️ `rw events` takes the event type as a repeatable `--name` option instead of a positional argument; omitting it lists events of every type
+
 ## [0.15.0] - 2026-12-01
 
 ### Added
@@ -164,7 +174,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release of the `rw` CLI tool
 
-[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.15.0...main
+[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.16.0...main
+[0.16.0]: https://github.com/RoundingWell/app-cli/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/RoundingWell/app-cli/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/RoundingWell/app-cli/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/RoundingWell/app-cli/compare/0.13.0...0.14.0
