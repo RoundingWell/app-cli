@@ -107,10 +107,10 @@ IMPORTANT: Both `--path` and `--term` are required filters.
 ### `rw events` — Event Listing
 
 ```sh
-rw events [--name <name>]... [--patient <uuid>] [--resource <uuid>] [--start <rfc3339>] [--end <rfc3339>] [--limit <1-100>] [--cursor <cursor>]
+rw events [--event <event>]... [--patient-id <uuid>] [--resource-name <name> --resource-id <uuid>] [--start <rfc3339>] [--end <rfc3339>] [--limit <1-100>] [--cursor <cursor>]
 ```
 
-`--name` is one of: action, artifact, clinician, comment, file, field, flow, interaction, message, patient, program, system, visit, workspace. Repeat `--name` to include several types; omit it to include all types. `--patient` and `--resource` narrow results to one patient or resource. Results are newest first; `--limit` defaults to 25. When more results exist, the output ends with `Next cursor: <cursor>` (JSON: `next_cursor`); pass it to `--cursor` for the next page. Restricted to RoundingWell staff.
+`--event` takes an event name covering a whole group (e.g. `ProgramEvent`, `ActionEvent`) or a single event type (e.g. `ProgramUpdated`, `ActionCreated`). Repeat it to include several; omit it to include all events. Unknown values are rejected by the API. `--patient-id` narrows results to one patient. `--resource-name` and `--resource-id` must be given together; `--resource-name` is one of: action, artifact, clinician, comment, field, file, flow, interaction, message, patient, program, visit, workspace, evaluation, filter, import, panel, query, role, schema, setting, team, widget. Results are newest first; `--limit` defaults to 25. When more results exist, the output ends with `Next cursor: <cursor>` (JSON: `next_cursor`); pass it to `--cursor` for the next page. Restricted to RoundingWell staff.
 
 ### `rw teams` — Team Management
 

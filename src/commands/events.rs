@@ -1,4 +1,5 @@
 use anyhow::Result;
+use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 
 use crate::cli::EventsArgs;
@@ -88,15 +89,18 @@ impl CommandOutput for EventListOutput {
 
 fn query(args: &EventsArgs) -> Vec<(&'static str, String)> {
     let mut q = Vec::new();
-    if !args.names.is_empty() {
-        let names: Vec<&str> = args.names.iter().map(|n| n.api_name()).collect();
-        q.push(("filter[name]", names.join(",")));
+    if !args.events.is_empty() {
+        q.push(("filter[event]", args.events.join(",")));
+    }
+    if let Some(name) = args.resource_name {
+        let value = name.to_possible_value().expect("no skipped variants");
+        q.push(("filter[resource_name]", value.get_name().to_string()));
     }
     let optional = [
         ("filter[start]", &args.start),
         ("filter[end]", &args.end),
-        ("filter[resource]", &args.resource),
-        ("filter[patient]", &args.patient),
+        ("filter[resource_id]", &args.resource_id),
+        ("filter[patient_id]", &args.patient_id),
         ("page[cursor]", &args.cursor),
     ];
     q.extend(
@@ -143,7 +147,7 @@ pub async fn list(args: EventsArgs, ctx: &AppContext, out: &Output) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::EventName;
+    use crate::cli::ResourceName;
     use clap::Parser;
     use mockito::{Matcher, Server};
 
@@ -181,11 +185,12 @@ mod tests {
 
     fn args() -> EventsArgs {
         EventsArgs {
-            names: Vec::new(),
+            events: Vec::new(),
             start: None,
             end: None,
-            resource: None,
-            patient: None,
+            resource_name: None,
+            resource_id: None,
+            patient_id: None,
             limit: 25,
             cursor: None,
         }
@@ -213,24 +218,70 @@ mod tests {
         assert_eq!(query(&args()), vec![("page[limit]", "25".to_string())]);
     }
 
-    #[test]
-    fn test_repeated_name_option_joins_names() {
-        let cli = crate::cli::Cli::try_parse_from([
-            "rw",
-            "events",
-            "--name",
-            "clinician",
-            "--name",
-            "artifact",
-        ])
-        .unwrap();
+    fn parse(extra: &[&str]) -> Result<EventsArgs, clap::Error> {
+        let argv = ["rw", "events"].iter().chain(extra).copied();
+        let cli = crate::cli::Cli::try_parse_from(argv)?;
         let crate::cli::Commands::Events(a) = cli.command else {
             panic!("expected events command");
         };
+        Ok(a)
+    }
+
+    #[test]
+    fn test_single_event_type() {
+        let a = parse(&["--event", "ProgramUpdated"]).unwrap();
         assert_eq!(
             query(&a),
             vec![
-                ("filter[name]", "ClinicianEvent,ArtifactEvent".to_string()),
+                ("filter[event]", "ProgramUpdated".to_string()),
+                ("page[limit]", "25".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_repeated_event_option_joins_names_and_types() {
+        let a = parse(&["--event", "ProgramEvent", "--event", "ActionCreated"]).unwrap();
+        assert_eq!(
+            query(&a),
+            vec![
+                ("filter[event]", "ProgramEvent,ActionCreated".to_string()),
+                ("page[limit]", "25".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_resource_pair_sends_both_filters() {
+        let a = parse(&["--resource-name", "action", "--resource-id", "res-1"]).unwrap();
+        assert_eq!(
+            query(&a),
+            vec![
+                ("filter[resource_name]", "action".to_string()),
+                ("filter[resource_id]", "res-1".to_string()),
+                ("page[limit]", "25".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_resource_flags_require_each_other() {
+        for extra in [
+            &["--resource-name", "action"][..],
+            &["--resource-id", "res-1"][..],
+        ] {
+            let err = parse(extra).unwrap_err();
+            assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+        }
+    }
+
+    #[test]
+    fn test_patient_id_filter() {
+        let a = parse(&["--patient-id", "pat-1"]).unwrap();
+        assert_eq!(
+            query(&a),
+            vec![
+                ("filter[patient_id]", "pat-1".to_string()),
                 ("page[limit]", "25".to_string()),
             ]
         );
@@ -267,11 +318,12 @@ mod tests {
         let mock = server
             .mock("GET", "/events")
             .match_query(Matcher::AllOf(vec![
-                Matcher::UrlEncoded("filter[name]".into(), "PatientEvent".into()),
+                Matcher::UrlEncoded("filter[event]".into(), "PatientEvent".into()),
+                Matcher::UrlEncoded("filter[resource_name]".into(), "patient".into()),
                 Matcher::UrlEncoded("filter[start]".into(), "2026-11-01T00:00:00Z".into()),
                 Matcher::UrlEncoded("filter[end]".into(), "2026-11-30T00:00:00Z".into()),
-                Matcher::UrlEncoded("filter[resource]".into(), "res-1".into()),
-                Matcher::UrlEncoded("filter[patient]".into(), "pat-1".into()),
+                Matcher::UrlEncoded("filter[resource_id]".into(), "res-1".into()),
+                Matcher::UrlEncoded("filter[patient_id]".into(), "pat-1".into()),
                 Matcher::UrlEncoded("page[cursor]".into(), "abc".into()),
                 Matcher::UrlEncoded("page[limit]".into(), "10".into()),
             ]))
@@ -281,11 +333,12 @@ mod tests {
             .await;
 
         let a = EventsArgs {
-            names: vec![EventName::Patient],
+            events: vec!["PatientEvent".into()],
             start: Some("2026-11-01T00:00:00Z".into()),
             end: Some("2026-11-30T00:00:00Z".into()),
-            resource: Some("res-1".into()),
-            patient: Some("pat-1".into()),
+            resource_name: Some(ResourceName::Patient),
+            resource_id: Some("res-1".into()),
+            patient_id: Some("pat-1".into()),
             cursor: Some("abc".into()),
             limit: 10,
         };
