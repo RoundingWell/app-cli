@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-18
+
+### Added
+
+- `rw events --event <event>` filters by an event group (e.g. `ProgramEvent`) or a single event type (e.g. `ActionCreated`); repeatable
+- `rw events --resource-name <name> --resource-id <uuid>` filters events by resource
+
+### Changed
+
+- ⚠️ `rw events --name` is replaced by `--event`
+- ⚠️ `rw events --resource` is replaced by `--resource-name` and `--resource-id`, which must be used together
+- ⚠️ `rw events --patient` is renamed to `--patient-id`
+
 ## [0.16.0] - 2026-12-06
 
 ### Added
@@ -174,7 +187,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release of the `rw` CLI tool
 
-[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.16.0...main
+[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.17.0...main
+[0.17.0]: https://github.com/RoundingWell/app-cli/compare/0.16.1...0.17.0
 [0.16.0]: https://github.com/RoundingWell/app-cli/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/RoundingWell/app-cli/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/RoundingWell/app-cli/compare/0.14.0...0.14.1
