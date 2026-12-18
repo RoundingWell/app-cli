@@ -112,21 +112,25 @@ pub struct ArtifactsListArgs {
 /// Arguments for the `events` command.
 #[derive(Args, Debug)]
 pub struct EventsArgs {
-    /// Include only events of this type; repeat for several types (default: all types).
-    #[arg(long = "name", value_name = "NAME")]
-    pub names: Vec<EventName>,
+    /// Include only events of this name (e.g. `ProgramEvent`) or type (e.g. `ActionCreated`);
+    /// repeat for several (default: all events).
+    #[arg(long = "event", value_name = "EVENT")]
+    pub events: Vec<String>,
     /// Include events recorded at or after this instant (RFC 3339).
     #[arg(long)]
     pub start: Option<String>,
     /// Include events recorded at or before this instant (RFC 3339).
     #[arg(long)]
     pub end: Option<String>,
-    /// Include only events for this resource UUID.
-    #[arg(long)]
-    pub resource: Option<String>,
+    /// Include only events for this kind of resource; requires --resource-id.
+    #[arg(long, value_enum, requires = "resource_id")]
+    pub resource_name: Option<ResourceName>,
+    /// Include only events for this resource UUID; requires --resource-name.
+    #[arg(long, requires = "resource_name")]
+    pub resource_id: Option<String>,
     /// Include only events for this patient UUID.
     #[arg(long)]
-    pub patient: Option<String>,
+    pub patient_id: Option<String>,
     /// Maximum number of events to return.
     #[arg(long, default_value_t = 25, value_parser = clap::value_parser!(u8).range(1..=100))]
     pub limit: u8,
@@ -135,45 +139,33 @@ pub struct EventsArgs {
     pub cursor: Option<String>,
 }
 
-/// Event types, mirroring service-quarry's `EventName`.
+/// Event resource names, mirroring app-backend's `EventResourceResolver`.
+/// The clap value (e.g. `action`) is also the API value.
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
-pub enum EventName {
+pub enum ResourceName {
     Action,
     Artifact,
     Clinician,
     Comment,
-    File,
     Field,
+    File,
     Flow,
     Interaction,
     Message,
     Patient,
     Program,
-    System,
     Visit,
     Workspace,
-}
-
-impl EventName {
-    /// The API value, e.g. `ActionEvent`.
-    pub fn api_name(self) -> &'static str {
-        match self {
-            Self::Action => "ActionEvent",
-            Self::Artifact => "ArtifactEvent",
-            Self::Clinician => "ClinicianEvent",
-            Self::Comment => "CommentEvent",
-            Self::File => "FileEvent",
-            Self::Field => "FieldEvent",
-            Self::Flow => "FlowEvent",
-            Self::Interaction => "InteractionEvent",
-            Self::Message => "MessageEvent",
-            Self::Patient => "PatientEvent",
-            Self::Program => "ProgramEvent",
-            Self::System => "SystemEvent",
-            Self::Visit => "VisitEvent",
-            Self::Workspace => "WorkspaceEvent",
-        }
-    }
+    Evaluation,
+    Filter,
+    Import,
+    Panel,
+    Query,
+    Role,
+    Schema,
+    Setting,
+    Team,
+    Widget,
 }
 
 /// Arguments for the `workspaces` subcommand.
