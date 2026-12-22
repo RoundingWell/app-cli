@@ -3,6 +3,8 @@ use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use reqwest::{header, redirect};
+use self_update::backends::github::{Update, UpdateBuilder};
+use self_update::update::UpdateStrategy;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{save_config_to, Config};
@@ -106,20 +108,32 @@ where
 /// Downloads and installs the latest release binary from GitHub.
 /// Returns `(version, was_updated)` on success.
 pub fn do_update() -> anyhow::Result<(String, bool)> {
-    let status = self_update::backends::github::Update::configure()
+    let status = update_builder(env!("CARGO_PKG_VERSION"))
+        .build()?
+        .update()?;
+
+    Ok((status.version().to_string(), status.is_updated()))
+}
+
+/// Configures the GitHub release updater for a binary at `current_version`.
+///
+/// Installs the newest release, the same one the version check announces.
+/// The default strategy prefers a patch on the current 0.x minor line, which
+/// can skip the newest release entirely.
+fn update_builder(current_version: &str) -> UpdateBuilder {
+    let mut builder = Update::configure();
+    builder
         .repo_owner("RoundingWell")
         .repo_name("app-cli")
         .bin_name("rw")
         .target(SELF_UPDATE_TARGET)
         .bin_path_in_archive("rw")
-        .current_version(env!("CARGO_PKG_VERSION"))
+        .current_version(current_version)
+        .update_strategy(UpdateStrategy::Latest)
         .no_confirm(true)
         .show_output(false)
-        .show_download_progress(false)
-        .build()?
-        .update()?;
-
-    Ok((status.version().to_string(), status.is_updated()))
+        .show_download_progress(false);
+    builder
 }
 
 /// Returns the latest version string, either from cache or from GitHub.
@@ -288,6 +302,70 @@ mod tests {
     fn test_load_cache_missing_file_returns_none() {
         let dir = TempDir::new().unwrap();
         assert!(load_cache(&dir.path().join("nonexistent.json")).is_none());
+    }
+
+    // ── update_builder ───────────────────────────────────────────────────────
+
+    /// A release archive containing an `rw` binary with the given contents.
+    fn release_archive(contents: &[u8]) -> Vec<u8> {
+        let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        let mut archive = tar::Builder::new(gz);
+        let mut header = tar::Header::new_gnu();
+        header.set_size(contents.len() as u64);
+        header.set_mode(0o755);
+        header.set_cksum();
+        archive.append_data(&mut header, "rw", contents).unwrap();
+        archive.into_inner().unwrap().finish().unwrap()
+    }
+
+    /// A GitHub API release object whose asset downloads from `server_url`.
+    fn release_json(server_url: &str, version: &str) -> serde_json::Value {
+        serde_json::json!({
+            "tag_name": version,
+            "created_at": "2026-12-01T00:00:00Z",
+            "assets": [{
+                "name": format!("rw_{version}_{SELF_UPDATE_TARGET}.tar.gz"),
+                "url": format!("{server_url}/assets/{version}"),
+            }],
+        })
+    }
+
+    #[test]
+    fn test_update_installs_newest_release_across_minor_versions() {
+        // A patch release on the current minor line must not shadow a newer
+        // minor release: a binary that misreports its version as 0.16.0 would
+        // otherwise reinstall 0.16.1 forever and never reach 0.17.0.
+        let mut server = mockito::Server::new();
+        let url = server.url();
+        let _releases = server
+            .mock("GET", "/repos/RoundingWell/app-cli/releases")
+            .match_query(mockito::Matcher::Any)
+            .with_header("content-type", "application/json")
+            .with_body(
+                serde_json::json!([release_json(&url, "0.17.0"), release_json(&url, "0.16.1"),])
+                    .to_string(),
+            )
+            .create();
+        let download = server
+            .mock("GET", "/assets/0.17.0")
+            .with_body(release_archive(b"rw 0.17.0"))
+            .create();
+
+        let dir = TempDir::new().unwrap();
+        let bin = dir.path().join("rw");
+        std::fs::write(&bin, b"rw 0.16.0").unwrap();
+
+        let status = update_builder("0.16.0")
+            .api_base_url(&url)
+            .bin_install_path(&bin)
+            .build()
+            .unwrap()
+            .update()
+            .unwrap();
+
+        download.assert();
+        assert_eq!(status.version(), "0.17.0");
+        assert_eq!(std::fs::read(&bin).unwrap(), b"rw 0.17.0");
     }
 
     // ── fetch_latest_version ─────────────────────────────────────────────────
