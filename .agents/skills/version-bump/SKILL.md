@@ -122,29 +122,27 @@ version to release. Otherwise, create a pull request as described in
    commit being released.
    - No tag: continue to step 2.
    - Remote tag at the release commit: a prior run already created and pushed
-     it, so skip to step 4. `--verify-tag` checks the remote tag, not a local
-     one.
+     it, which triggered the release workflow, so skip to step 4.
    - Local tag at the release commit, not yet on the remote: a prior run
      created the signed tag but did not push it — skip to step 3 to push it.
    - Tag pointing anywhere else: stop. Never move or force an existing tag.
 2. Create a signed tag with no `v` prefix: `git tag -s X.Y.Z -m "X.Y.Z"`
 3. Push the tag: `git push origin X.Y.Z`
-4. Create the GitHub release from the changelog section for that version:
+4. Watch the release workflow that the tag push triggered:
 
    ```sh
-   awk -v ver="X.Y.Z" '
-     $0 ~ "^## \\[" ver "\\]" { inside=1; next }
-     inside && (/^## \[/ || /^\[[^]]+\]: /) { inside=0 }
-     inside { print }
-   ' CHANGELOG.md > /tmp/release-notes.md
-
-   url=$(sed -n 's/^\[X\.Y\.Z\]: //p' CHANGELOG.md)
-   [ -n "$url" ] && printf '\n**Full Changelog**: %s\n' "$url" >> /tmp/release-notes.md
-
-   gh release create X.Y.Z --title X.Y.Z --notes-file /tmp/release-notes.md --verify-tag
+   run=$(gh run list --workflow release.yml --branch X.Y.Z --limit 1 --json databaseId -q '.[0].databaseId')
+   gh run watch "$run" --exit-status
    ```
 
+   If it failed, read `gh run view "$run" --log-failed`. A failure from a
+   transient cause can be retried with `gh run rerun "$run" --failed`; a tag
+   that does not match the `Cargo.toml` version cannot, and needs a new
+   version, because an existing tag is never moved.
 5. Verify the release exists and is marked latest: `gh release list`
 
-Release notes are the changelog section verbatim, so the changelog stays the single source
-of truth. `--verify-tag` fails the command rather than creating a tag that was never pushed.
+Never create the release by hand with `gh release create`.
+`.github/workflows/release.yml` creates it on tag push: it fails when the tag
+does not match the `Cargo.toml` version, builds the release binaries, and
+publishes them with `checksums.txt` and GitHub-generated release notes.
+Creating the release by hand races the workflow.
