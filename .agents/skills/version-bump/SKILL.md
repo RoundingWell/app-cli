@@ -141,6 +141,7 @@ version to release. Otherwise, create a pull request as described in
      gh run watch "$run" --exit-status
    else
      echo "No release workflow run for X.Y.Z after 5 minutes" >&2
+     false
    fi
    ```
 
