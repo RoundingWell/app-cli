@@ -162,12 +162,12 @@ rw config doctor --json   # Structured report
 
 The four checks are:
 
-| Check      | What it verifies                                                  |
-|------------|-------------------------------------------------------------------|
-| `profile`  | A profile is selected and resolves to an organization + stage     |
-| `auth`     | Stored credentials exist and (for bearer tokens) aren't expired   |
-| `api`      | `GET /clinicians/me` returns a 2xx with a JSON body, with status + latency reported |
-| `defaults` | Lists configured `rw config default` keys (informational)         |
+| Check      | What it verifies                                                                 |
+|------------|----------------------------------------------------------------------------------|
+| `profile`  | A profile is selected and resolves to an organization + stage                    |
+| `auth`     | Stored credentials exist and (for bearer tokens) aren't expired                  |
+| `api`      | `GET /clinicians/me` returns a 2xx JSON response, with status + latency reported |
+| `defaults` | Lists configured `rw config default` keys (informational)                        |
 
 Each check reports `pass`, `warn`, `fail`, `skip`, or `info`. A later check is skipped when an earlier one it depends on fails. The command exits non-zero if any check fails.
 
