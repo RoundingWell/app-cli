@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-22
+
+### Removed
+
+- ⚠️ Intel macOS is no longer supported; releases no longer include a `darwin_amd64` binary, and `install.sh` exits with an error on Intel Macs
+
+### Fixed
+
+- Requests send a `rw/<version>` `User-Agent`, so environments such as QA return the API response instead of the web app's HTML
+- `rw config doctor` fails the `api` check when a successful response is not JSON
+
 ## [0.17.1] - 2026-12-22
 
 ### Fixed
@@ -193,7 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release of the `rw` CLI tool
 
-[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.17.1...main
+[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.18.0...main
+[0.18.0]: https://github.com/RoundingWell/app-cli/compare/0.17.1...0.18.0
 [0.17.1]: https://github.com/RoundingWell/app-cli/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/RoundingWell/app-cli/compare/0.16.1...0.17.0
 [0.16.0]: https://github.com/RoundingWell/app-cli/compare/0.15.0...0.16.0
