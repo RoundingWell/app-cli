@@ -79,7 +79,7 @@ src/
 ├── config.rs          Config / Profile / AppContext + on-disk persistence
 ├── api.rs             stage → API URL resolution
 ├── auth_cache.rs      AuthCache (ClientCredentials | Bearer | Basic) + 0600 on-disk store
-├── http.rs            ApiClient: auth-attached reqwest wrapper
+├── http.rs            ApiClient: auth-attached reqwest wrapper + shared client()
 ├── jsonapi.rs         generic Document / Resource / Single / List envelopes
 ├── prompt.rs          interactive yes_no / text / stage / organization prompts
 ├── output.rs          Output{json} + CommandOutput trait
@@ -99,6 +99,11 @@ directly:
 let api = ApiClient::new(ctx).await?;
 let teams: List<TeamAttributes> = api.get("teams").await?;
 ```
+
+When a raw client is unavoidable (e.g. `rw api`, WorkOS token calls), build it
+with `http::client()` instead of `reqwest::Client::new()`. It sets the
+`rw/<version>` `User-Agent`; some environments (QA) return the web app's HTML
+instead of the API for requests without one.
 
 `prompt::*_with` variants take generic `Read`/`Write` and are used directly
 in unit tests; the bare `prompt::yes_no` / `prompt::text` / etc. wrappers

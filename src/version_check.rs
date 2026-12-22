@@ -193,6 +193,7 @@ async fn fetch_latest_version(url: &str) -> Option<String> {
 
 async fn fetch_latest_version_from_url(url: &str) -> Option<String> {
     let client = reqwest::Client::builder()
+        .user_agent(crate::http::USER_AGENT)
         .redirect(redirect::Policy::none())
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .build()

@@ -15,6 +15,18 @@ use serde::{de::DeserializeOwned, Serialize};
 
 use crate::config::AppContext;
 
+/// `User-Agent` sent on every request. Some RoundingWell edges (e.g. QA) serve
+/// the web app's `index.html` instead of the API when no user agent is present.
+pub const USER_AGENT: &str = concat!("rw/", env!("CARGO_PKG_VERSION"));
+
+/// Builds the HTTP client used for all outbound requests.
+pub fn client() -> Client {
+    Client::builder()
+        .user_agent(USER_AGENT)
+        .build()
+        .expect("failed to initialize HTTP client")
+}
+
 /// API client carrying a resolved auth header for the active profile.
 pub struct ApiClient<'a> {
     ctx: &'a AppContext,
@@ -28,7 +40,7 @@ impl<'a> ApiClient<'a> {
         let auth_header = crate::commands::auth::require_auth(ctx).await?;
         Ok(Self {
             ctx,
-            client: Client::new(),
+            client: client(),
             auth_header,
         })
     }
@@ -111,7 +123,7 @@ impl<'a> ApiClient<'a> {
     pub(crate) fn for_test(ctx: &'a AppContext, auth_header: impl Into<String>) -> Self {
         Self {
             ctx,
-            client: Client::new(),
+            client: client(),
             auth_header: auth_header.into(),
         }
     }
@@ -158,6 +170,23 @@ mod tests {
         let api = ApiClient::for_test(&c, "Bearer test-token");
         let resp: Echo = api.get("things").await.unwrap();
         assert_eq!(resp, Echo { ok: true });
+        mock.assert_async().await;
+    }
+
+    #[tokio::test]
+    async fn test_requests_identify_as_rw() {
+        let mut server = Server::new_async().await;
+        let mock = server
+            .mock("GET", "/things")
+            .match_header("user-agent", concat!("rw/", env!("CARGO_PKG_VERSION")))
+            .with_status(200)
+            .with_body(r#"{"ok":true}"#)
+            .create_async()
+            .await;
+
+        let c = ctx(&server.url());
+        let api = ApiClient::for_test(&c, "Bearer t");
+        let _: Echo = api.get("things").await.unwrap();
         mock.assert_async().await;
     }
 

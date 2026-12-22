@@ -50,7 +50,7 @@ pub async fn run(
         method
     };
 
-    let client = reqwest::Client::new();
+    let client = crate::http::client();
     let mut req = client.request(
         effective_method
             .parse()
@@ -219,6 +219,27 @@ mod tests {
         )
         .await
         .unwrap();
+
+        mock.assert_async().await;
+    }
+
+    #[tokio::test]
+    async fn test_run_identifies_as_rw() {
+        let mut server = Server::new_async().await;
+        let mock = server
+            .mock("GET", "/clinicians/me")
+            .match_header("user-agent", concat!("rw/", env!("CARGO_PKG_VERSION")))
+            .with_status(200)
+            .with_body("{}")
+            .expect(1)
+            .create_async()
+            .await;
+
+        let guard = TestAuthGuard::new();
+        let ctx = guard.app_context(&server.url());
+        run(&ctx, "/clinicians/me", "GET", &[], &[], true)
+            .await
+            .unwrap();
 
         mock.assert_async().await;
     }

@@ -282,7 +282,7 @@ fn check_auth(loaded: &Result<Option<AuthCache>, anyhow::Error>) -> CheckResult 
 
 async fn check_api(ctx: &ProfileCtx, auth: &AuthCache, config_dir: &Path) -> CheckResult {
     let url = format!("{}/clinicians/me", ctx.base_url.trim_end_matches('/'));
-    let client = reqwest::Client::new();
+    let client = crate::http::client();
     let mut req = client.get(&url);
     req = match auth {
         AuthCache::Bearer { access_token, .. } => req.header(
@@ -338,7 +338,33 @@ async fn check_api(ctx: &ProfileCtx, auth: &AuthCache, config_dir: &Path) -> Che
         serde_json::json!(ctx.organization),
     );
 
-    if status.is_success() {
+    let content_type = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("none")
+        .to_string();
+    details.insert("content_type".to_string(), serde_json::json!(content_type));
+
+    if !status.is_success() {
+        return CheckResult {
+            name: "api".to_string(),
+            status: CheckStatus::Fail,
+            message: format!(
+                "GET /clinicians/me → {} ({}ms)",
+                status.as_u16(),
+                elapsed_ms
+            ),
+            details,
+        };
+    }
+
+    // A 2xx is not enough: a misrouted request can return the web app's HTML.
+    let is_json = match resp.bytes().await {
+        Ok(body) => serde_json::from_slice::<serde_json::Value>(&body).is_ok(),
+        Err(_) => false,
+    };
+    if is_json {
         CheckResult {
             name: "api".to_string(),
             status: CheckStatus::Pass,
@@ -354,9 +380,10 @@ async fn check_api(ctx: &ProfileCtx, auth: &AuthCache, config_dir: &Path) -> Che
             name: "api".to_string(),
             status: CheckStatus::Fail,
             message: format!(
-                "GET /clinicians/me → {} ({}ms)",
+                "GET /clinicians/me → {} ({}ms), but the response is not JSON (content-type: {})",
                 status.as_u16(),
-                elapsed_ms
+                elapsed_ms,
+                content_type
             ),
             details,
         }
@@ -620,6 +647,34 @@ mod tests {
         let r = check_api(&ctx, &auth, Path::new("/tmp")).await;
         assert_eq!(r.status, CheckStatus::Pass);
         assert!(r.message.contains("200"));
+        mock.assert_async().await;
+    }
+
+    #[tokio::test]
+    async fn test_check_api_fail_on_2xx_html() {
+        let mut server = Server::new_async().await;
+        let mock = server
+            .mock("GET", "/clinicians/me")
+            .with_status(200)
+            .with_header("content-type", "text/html")
+            .with_body("<!DOCTYPE html><html></html>")
+            .create_async()
+            .await;
+
+        let ctx = ProfileCtx {
+            profile: "qa".to_string(),
+            organization: "quality-assurance".to_string(),
+            auth_stage: Stage::Qa,
+            base_url: server.url(),
+        };
+        let auth = AuthCache::Bearer {
+            access_token: "t".to_string(),
+            refresh_token: None,
+            expires_at: unix_now() + 3600,
+        };
+        let r = check_api(&ctx, &auth, Path::new("/tmp")).await;
+        assert_eq!(r.status, CheckStatus::Fail);
+        assert!(r.message.contains("not JSON"), "{}", r.message);
         mock.assert_async().await;
     }
 

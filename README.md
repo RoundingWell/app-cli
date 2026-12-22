@@ -166,7 +166,7 @@ The four checks are:
 |------------|-------------------------------------------------------------------|
 | `profile`  | A profile is selected and resolves to an organization + stage     |
 | `auth`     | Stored credentials exist and (for bearer tokens) aren't expired   |
-| `api`      | `GET /clinicians/me` returns a 2xx, with status + latency reported |
+| `api`      | `GET /clinicians/me` returns a 2xx with a JSON body, with status + latency reported |
 | `defaults` | Lists configured `rw config default` keys (informational)         |
 
 Each check reports `pass`, `warn`, `fail`, `skip`, or `info`. A later check is skipped when an earlier one it depends on fails. The command exits non-zero if any check fails.
