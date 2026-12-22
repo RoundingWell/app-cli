@@ -147,7 +147,7 @@ pub async fn login(ctx: &AppContext, out: &Output) -> Result<()> {
     }
 
     let wos = workos_config(&ctx.stage);
-    let client = reqwest::Client::new();
+    let client = crate::http::client();
 
     // Step 1: Request device authorization.
     // `offline_access` scope is required to receive a refresh token in the token response.
@@ -475,7 +475,7 @@ pub async fn resolve_auth(ctx: &AppContext) -> Result<Option<ResolvedAuth>> {
 /// Exchanges a refresh token for a new access token and refresh token.
 async fn try_refresh(stage: &Stage, refresh_token: &str) -> Result<AuthCache> {
     let wos = workos_config(stage);
-    let client = reqwest::Client::new();
+    let client = crate::http::client();
 
     let resp = client
         .post(wos.token_url)
@@ -512,7 +512,7 @@ async fn fetch_client_credentials_token(
     client_id: &str,
     client_secret: &str,
 ) -> Result<TokenResponse> {
-    let resp = reqwest::Client::new()
+    let resp = crate::http::client()
         .post(token_url)
         .form(&[
             ("grant_type", "client_credentials"),
