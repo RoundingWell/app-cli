@@ -20,8 +20,6 @@ const SELF_UPDATE_TARGET: &str = if cfg!(all(target_os = "linux", target_arch = 
     "linux_amd64"
 } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
     "linux_arm64"
-} else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
-    "darwin_amd64"
 } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
     "darwin_arm64"
 } else {
