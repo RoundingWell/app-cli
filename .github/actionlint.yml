@@ -1,3 +1,4 @@
 self-hosted-runner:
   labels:
     - blacksmith-2vcpu-ubuntu-2604
+    - blacksmith-6vcpu-macos-latest

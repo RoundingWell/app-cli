@@ -23,12 +23,8 @@ jobs:
             os: blacksmith-2vcpu-ubuntu-2604
             platform: linux_arm64
             archive_ext: tar.gz
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            platform: darwin_amd64
-            archive_ext: tar.gz
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: blacksmith-6vcpu-macos-latest
             platform: darwin_arm64
             archive_ext: tar.gz
 

@@ -60,6 +60,10 @@ detect_platform() {
     *) error "Unsupported architecture: $arch" ;;
   esac
 
+  if [[ "${os}_${arch}" == "darwin_amd64" ]]; then
+    error "Intel Macs are not supported"
+  fi
+
   echo "${os}_${arch}"
 }
 
