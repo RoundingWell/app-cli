@@ -131,14 +131,27 @@ version to release. Otherwise, create a pull request as described in
 4. Watch the release workflow that the tag push triggered:
 
    ```sh
-   run=$(gh run list --workflow release.yml --branch X.Y.Z --limit 1 --json databaseId -q '.[0].databaseId')
-   gh run watch "$run" --exit-status
+   run=
+   for _ in $(seq 30); do
+     run=$(gh run list --workflow release.yml --branch X.Y.Z --limit 1 --json databaseId -q '.[0].databaseId')
+     [ -n "$run" ] && break
+     sleep 10
+   done
+   if [ -n "$run" ]; then
+     gh run watch "$run" --exit-status
+   else
+     echo "No release workflow run for X.Y.Z after 5 minutes" >&2
+   fi
    ```
 
-   If it failed, read `gh run view "$run" --log-failed`. A failure from a
-   transient cause can be retried with `gh run rerun "$run" --failed`; a tag
-   that does not match the `Cargo.toml` version cannot, and needs a new
-   version, because an existing tag is never moved.
+   GitHub can take a few seconds to list the run after the tag push, so the
+   loop waits for it. If no run appears, confirm the tag reached the remote
+   (`git ls-remote origin refs/tags/X.Y.Z`) and stop: do not create the
+   release by hand. If the run failed, read `gh run view "$run" --log-failed`.
+   A failure from a transient cause can be retried with
+   `gh run rerun "$run" --failed`; a tag that does not match the `Cargo.toml`
+   version cannot, and needs a new version, because an existing tag is never
+   moved.
 5. Verify the release exists and is marked latest: `gh release list`
 
 Never create the release by hand with `gh release create`.
