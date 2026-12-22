@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-22
+
+### Fixed
+
+- `rw update` installs the newest release even when it is a new minor version, instead of reinstalling the latest patch of the current minor version
+
 ## [0.17.0] - 2026-12-18
 
 ### Added
@@ -187,7 +193,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release of the `rw` CLI tool
 
-[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.17.0...main
+[Unreleased]: https://github.com/RoundingWell/app-cli/compare/0.17.1...main
+[0.17.1]: https://github.com/RoundingWell/app-cli/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/RoundingWell/app-cli/compare/0.16.1...0.17.0
 [0.16.0]: https://github.com/RoundingWell/app-cli/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/RoundingWell/app-cli/compare/0.14.1...0.15.0
